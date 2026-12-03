@@ -18,7 +18,7 @@ export const BacktestLabPage: React.FC = () => {
   const [selectedDataset, setSelectedDataset] = useState<string>('synthetic');
   const [slMultiplier, setSlMultiplier] = useState<number>(1.2);
   const [targetMultiplier, setTargetMultiplier] = useState<number>(2.4);
-  const [minAdx, setMinAdx] = useState<number>(18);
+  const [minAdx, setMinAdx] = useState<number>(0);
   const [minDirectionScore, setMinDirectionScore] = useState<number>(30);
   const [requireHtf, setRequireHtf] = useState<boolean>(true);
   const [htfFactor, setHtfFactor] = useState<number>(5);

@@ -130,13 +130,18 @@ sd = core.signal_decision(ts, ms, ops, htf_trend="BULLISH")
 print("    signal_decision on clean uptrend + bullish options + bullish HTF:", sd["signal"], round(sd["confidence"], 1))
 check("signal_decision runs without error and returns a dict", isinstance(sd, dict))
 
-# weak-trend case: flat data should never produce a BUY signal via the ADX gate
+# weak-trend case: default (min_adx_for_trend_signal=0) does NOT block via ADX chop filter;
+# explicit min_adx_for_trend_signal=18 still gates when requested (e.g. backtest/sweep).
 ts_flat = core.technical_score(flat_c, flat_h, flat_l)
 ms_flat = core.momentum_score(flat_c)
 sd_flat = core.signal_decision(ts_flat, ms_flat, ops, htf_trend="NEUTRAL")
-print("    signal_decision on flat/choppy technical:", sd_flat["signal"], "-", sd_flat["reason"])
-check("ADX chop filter blocks trades when trend_strength is weak/unknown-flat data",
-      sd_flat["signal"] == "WAIT")
+print("    signal_decision on flat/choppy technical (chop filter disabled):", sd_flat["signal"], "-", sd_flat["reason"])
+check("ADX chop filter disabled by default (does not block on ADX)",
+      "chop filter" not in sd_flat["reason"])
+
+sd_flat_gated = core.signal_decision(ts_flat, ms_flat, ops, min_adx_for_trend_signal=18, htf_trend="NEUTRAL")
+check("Explicit min_adx_for_trend_signal=18 still blocks weak-ADX data when requested",
+      sd_flat_gated["signal"] == "WAIT" and "chop filter" in sd_flat_gated["reason"])
 
 # ---------------------------------------------------------------
 # 7. position sizing

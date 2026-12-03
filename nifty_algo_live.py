@@ -104,7 +104,7 @@ STRATEGY_PROFILES = {
         "label": "Balanced",
         "description": "Default multi-factor trend-following strategy with single 5-min HTF confirmation, standard ATR targets, and full-day trading window.",
         "confidence_threshold": 65,
-        "min_adx_for_trend_signal": 18,
+        "min_adx_for_trend_signal": 0,
         "htf_veto_mode": "single_tf",
         "atr_sl_multiplier": 1.2,
         "atr_target_multiplier": 2.4,
@@ -137,7 +137,7 @@ STRATEGY_PROFILES = {
         "label": "Scalp",
         "description": "Tuned for frequent intraday scalps with tighter SL/targets, relaxed dual HTF veto (3m+5m), spread cap (3.5%), VWAP-stretch filter, and lunch-hour exclusion (11:30-13:30 IST).",
         "confidence_threshold": 70,
-        "min_adx_for_trend_signal": 16,
+        "min_adx_for_trend_signal": 0,
         "htf_veto_mode": "both_tf",
         "atr_sl_multiplier": 1.0,
         "atr_target_multiplier": 2.0,
@@ -1274,7 +1274,7 @@ def compute_vwap(s=None):
         return core.calculate_vwap(highs, lows, closes, volumes)
 
 
-def compute_option_pressure():
+def compute_option_pressure(update_prev_tick=True):
     """
     Aggregates CE/PE totals across selected_strikes, then delegates the
     scoring math to core.option_pressure_score(). This is the ONE OI/price
@@ -1330,7 +1330,8 @@ def compute_option_pressure():
             pe_price_change += price_delta
             pe_oi_change += oi_delta
 
-        option_prev_tick[key] = {"ltp": ltp, "oi": oi, "volume": volume}
+        if update_prev_tick:
+            option_prev_tick[key] = {"ltp": ltp, "oi": oi, "volume": volume}
 
     if ACTIVE_STRATEGY_PROFILE == "SCALP":
         result = core.option_pressure_score(
@@ -1416,7 +1417,7 @@ def generate_signal(spot=None):
             result["htf_trend_3m"] = htf_3m
         last_signal_audit = {
             "signal": result["signal"], "confidence": 0.0,
-            "reason": result.get("reason", ""), "timestamp": time.strftime("%H:%M:%S"),
+            "reason": result.get("reason", ""), "timestamp": get_ist_now().strftime("%H:%M:%S"),
             "epm": epm,
             "strategy_profile": ACTIVE_STRATEGY_PROFILE,
         }
@@ -1445,7 +1446,7 @@ def generate_signal(spot=None):
             result["htf_trend_3m"] = htf_trend_3m
         last_signal_audit = {
             "signal": result["signal"], "confidence": 0.0,
-            "reason": result.get("reason", ""), "timestamp": time.strftime("%H:%M:%S"),
+            "reason": result.get("reason", ""), "timestamp": get_ist_now().strftime("%H:%M:%S"),
             "epm": epm,
             "strategy_profile": ACTIVE_STRATEGY_PROFILE,
         }
@@ -1465,7 +1466,7 @@ def generate_signal(spot=None):
             result["htf_trend_3m"] = htf_trend_3m
         last_signal_audit = {
             "signal": result["signal"], "confidence": 0.0,
-            "reason": result.get("reason", ""), "timestamp": time.strftime("%H:%M:%S"),
+            "reason": result.get("reason", ""), "timestamp": get_ist_now().strftime("%H:%M:%S"),
             "epm": epm,
             "strategy_profile": ACTIVE_STRATEGY_PROFILE,
         }
@@ -1489,7 +1490,7 @@ def generate_signal(spot=None):
                 result["htf_trend_3m"] = htf_trend_3m
             last_signal_audit = {
                 "signal": result["signal"], "confidence": 0.0,
-                "reason": result.get("reason", ""), "timestamp": time.strftime("%H:%M:%S"),
+                "reason": result.get("reason", ""), "timestamp": get_ist_now().strftime("%H:%M:%S"),
                 "epm": epm,
                 "strategy_profile": ACTIVE_STRATEGY_PROFILE,
             }
@@ -1519,7 +1520,7 @@ def generate_signal(spot=None):
 
     last_signal_audit = {
         "signal": result["signal"], "confidence": result.get("confidence", 0.0),
-        "reason": result.get("reason", ""), "timestamp": time.strftime("%H:%M:%S"),
+        "reason": result.get("reason", ""), "timestamp": get_ist_now().strftime("%H:%M:%S"),
         "epm": epm,
         "strategy_profile": ACTIVE_STRATEGY_PROFILE,
     }
@@ -2294,10 +2295,19 @@ def get_state_snapshot():
 
     spot = num(nifty.get("ltp"))
     quality = data_quality()
-    technical = compute_technical()
-    momentum = compute_momentum()
-    options = compute_option_pressure()
-    htf = compute_htf_trend()
+    snapshot_series = {
+        "closes": closes_copy,
+        "highs": highs_copy,
+        "lows": lows_copy,
+        "opens": opens_copy,
+        "times": times_copy,
+        "volumes": volumes_copy,
+    }
+    technical = compute_technical(s=snapshot_series)
+    momentum = compute_momentum(s=snapshot_series)
+    options = compute_option_pressure(update_prev_tick=False)
+    htf = compute_htf_trend(factor=5, s=snapshot_series)
+    htf_3m = compute_htf_trend(factor=3, s=snapshot_series) if HTF_VETO_MODE == "both_tf" else "NEUTRAL"
     epm = core.epm_score(
         volume_score=options.get("volume_score", 0.0),
         iv_skew=options.get("iv_skew", 0.0),
@@ -2317,6 +2327,8 @@ def get_state_snapshot():
             require_htf_agreement=REQUIRE_HTF_AGREEMENT,
             htf_trend=htf,
             epm=epm,
+            htf_trend_3m=htf_3m,
+            htf_veto_mode=HTF_VETO_MODE,
         )
         signal_name = live_dec.get("signal", "WAIT")
         confidence = live_dec.get("confidence", 0.0)
@@ -2370,7 +2382,7 @@ def get_state_snapshot():
     cooldown_rem = max(0, int(curr_cooldown - now_sec)) if cooldown_active else 0
 
     return {
-        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S") + " IST",
+        "timestamp": get_ist_now().strftime("%Y-%m-%d %H:%M:%S") + " IST",
         "timestamp_epoch": now_sec,
         "market_session": "OPEN" if nse_market_open_now() else "CLOSED",
         "trade_window": "YES" if is_trade_time() else "NO",
@@ -2393,8 +2405,8 @@ def get_state_snapshot():
         "confidence_threshold": CONFIDENCE_THRESHOLD,
         "weights": {
             "technical": 0.40,
-            "momentum": 0.25,
-            "options": 0.35,
+            "momentum": 0.35,
+            "options": 0.25,
         },
         "risk_state": {
             "daily_pnl": round(curr_daily_pnl, 2),

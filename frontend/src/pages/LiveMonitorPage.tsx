@@ -95,7 +95,7 @@ export const LiveMonitorPage: React.FC<LiveMonitorPageProps> = ({
         options={snapshot?.options || {}}
         htfTrend={snapshot?.htf_trend || null}
         epm={snapshot?.epm || { score: 0, bias: 'WAIT', volume_score: 0, iv_skew: 0, underlying_trend_score: 0 }}
-        weights={snapshot?.weights || { technical: 0.40, momentum: 0.25, options: 0.35 }}
+        weights={snapshot?.weights || { technical: 0.40, momentum: 0.35, options: 0.25 }}
       />
     </div>
   );

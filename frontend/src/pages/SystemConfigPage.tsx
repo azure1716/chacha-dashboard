@@ -292,7 +292,11 @@ export const SystemConfigPage: React.FC<SystemConfigPageProps> = ({ onOpenTokenM
 
               <div className="p-2.5 rounded-lg bg-terminal-bg/60 border border-terminal-border/50 flex justify-between items-center">
                 <span className="text-terminal-muted">Min ADX Trend Floor:</span>
-                <span className="text-white font-bold">{config.strategy_profile.parameters.min_adx_for_trend_signal}</span>
+                <span className="text-white font-bold">
+                  {config.strategy_profile.parameters.min_adx_for_trend_signal <= 0
+                    ? 'Disabled (0)'
+                    : config.strategy_profile.parameters.min_adx_for_trend_signal}
+                </span>
               </div>
 
               <div className="p-2.5 rounded-lg bg-terminal-bg/60 border border-terminal-border/50 flex justify-between items-center">

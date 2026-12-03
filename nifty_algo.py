@@ -415,7 +415,7 @@ def validate_signal_consistency(signal, technical_score_value, momentum_score_va
 
 
 def signal_decision(technical, momentum, options, min_direction_score=30,
-                     confidence_threshold=75, min_adx_for_trend_signal=18,
+                     confidence_threshold=75, min_adx_for_trend_signal=0,
                      require_htf_agreement=True, htf_trend="NEUTRAL"):
     """
     Pure decision layer. Liveness/readiness checks (websocket connected,
@@ -425,13 +425,9 @@ def signal_decision(technical, momentum, options, min_direction_score=30,
     if not technical.get("ready"):
         return {"signal": "WAIT", "confidence": 0.0, "reason": "Technical history not ready"}
 
-    # --- ADX trend-strength gate -----------------------------------
-    # This is the single biggest anti-whipsaw filter added vs V47.2:
-    # EMA/RSI crossovers in a range-bound market generate confident-
-    # looking but low-quality signals. If ADX says there's no real
-    # trend, don't trade the trend-following logic.
+    # --- ADX trend-strength gate (disabled when min_adx_for_trend_signal <= 0) ---
     adx_value = technical.get("adx")
-    if adx_value is not None and adx_value < min_adx_for_trend_signal:
+    if min_adx_for_trend_signal and min_adx_for_trend_signal > 0 and adx_value is not None and adx_value < min_adx_for_trend_signal:
         return {
             "signal": "WAIT", "confidence": 0.0,
             "reason": f"ADX {adx_value:.1f} < {min_adx_for_trend_signal}: no real trend (chop filter)",
@@ -622,7 +618,7 @@ MIN_DIRECTION_SCORE = 30
 # Chop filter: below this ADX, EMA/RSI crossovers are treated as noise,
 # not a real trend. 18-20 is a common starting point -- validate against
 # your own backtest rather than trusting this number blindly.
-MIN_ADX_FOR_TREND_SIGNAL = 18
+MIN_ADX_FOR_TREND_SIGNAL = 0
 
 # Multi-timeframe confirmation: built by resampling the SAME 1-min
 # history into 5-min bars (no extra API calls). A 1-min signal against

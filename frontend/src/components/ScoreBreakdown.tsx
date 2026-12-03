@@ -68,7 +68,7 @@ export const ScoreBreakdown: React.FC<ScoreBreakdownProps> = ({
 
             <div className="space-y-1.5 text-[11px] font-mono text-terminal-subtext pt-2 border-t border-terminal-border/50">
               <div className="flex justify-between">
-                <span>ADX (Chop Gate):</span>
+                <span>ADX (Trend Strength):</span>
                 <span className={`font-semibold ${technical.adx && technical.adx >= 18 ? 'text-emerald-400' : 'text-amber-400'}`}>
                   {technical.adx ? technical.adx.toFixed(1) : '--'} ({technical.trend_strength || '?'})
                 </span>

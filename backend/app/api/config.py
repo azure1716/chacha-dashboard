@@ -50,9 +50,9 @@ def get_system_config():
         },
         "session_times": {
             "trade_start_minutes": live.TRADE_START_MINUTES,
-            "trade_start_str": "09:25 IST",
+            "trade_start_str": f"{live.TRADE_START_STR} IST",
             "trade_end_minutes": live.TRADE_END_MINUTES,
-            "trade_end_str": "14:50 IST",
+            "trade_end_str": f"{live.TRADE_END_STR} IST",
         },
         "risk_management": {
             "capital": live.CAPITAL,

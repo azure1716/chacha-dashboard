@@ -245,7 +245,7 @@ switch_res = live.set_strategy_profile("SCALP")
 check("Switching to SCALP succeeds when no position open", switch_res["success"] is True)
 check("ACTIVE_STRATEGY_PROFILE is updated to SCALP", live.ACTIVE_STRATEGY_PROFILE == "SCALP")
 check("CONFIDENCE_THRESHOLD updated to 70", live.CONFIDENCE_THRESHOLD == 70)
-check("MIN_ADX_FOR_TREND_SIGNAL updated to 16", live.MIN_ADX_FOR_TREND_SIGNAL == 16)
+check("MIN_ADX_FOR_TREND_SIGNAL updated to 0", live.MIN_ADX_FOR_TREND_SIGNAL == 0)
 check("HTF_VETO_MODE updated to both_tf", live.HTF_VETO_MODE == "both_tf")
 check("ATR_SL_MULTIPLIER updated to 1.0", live.ATR_SL_MULTIPLIER == 1.0)
 check("ATR_TARGET_MULTIPLIER updated to 2.0", live.ATR_TARGET_MULTIPLIER == 2.0)
@@ -353,7 +353,7 @@ finally:
 live.set_strategy_profile("BALANCED")
 check("Switching back to BALANCED sets ACTIVE_STRATEGY_PROFILE to BALANCED", live.ACTIVE_STRATEGY_PROFILE == "BALANCED")
 check("Restored CONFIDENCE_THRESHOLD to 65", live.CONFIDENCE_THRESHOLD == 65)
-check("Restored MIN_ADX_FOR_TREND_SIGNAL to 18", live.MIN_ADX_FOR_TREND_SIGNAL == 18)
+check("Restored MIN_ADX_FOR_TREND_SIGNAL to 0", live.MIN_ADX_FOR_TREND_SIGNAL == 0)
 check("Restored HTF_VETO_MODE to single_tf", live.HTF_VETO_MODE == "single_tf")
 check("Restored ATR_SL_MULTIPLIER to 1.2", live.ATR_SL_MULTIPLIER == 1.2)
 check("Restored ATR_TARGET_MULTIPLIER to 2.4", live.ATR_TARGET_MULTIPLIER == 2.4)
@@ -363,6 +363,10 @@ check("Restored MAX_TRADES_PER_DAY to 6", live.MAX_TRADES_PER_DAY == 6)
 check("Restored IV_PERCENTILE_MAX to 80", live.IV_PERCENTILE_MAX == 80)
 check("Restored MAX_SPREAD_PCT to None", live.MAX_SPREAD_PCT is None)
 check("Restored VWAP_STRETCH_ATR to None", live.VWAP_STRETCH_ATR is None)
+
+snap_weights = live.get_state_snapshot().get("weights", {})
+check("Snapshot weights match core (momentum=0.35, options=0.25)",
+      snap_weights.get("momentum") == 0.35 and snap_weights.get("options") == 0.25)
 
 # ---------------------------------------------------------------
 # 12. Snapshot consistency (get_indicator_series called once per cycle)
